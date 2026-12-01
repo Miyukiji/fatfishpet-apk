@@ -876,12 +876,9 @@ public class PetService extends Service implements PetSurface.Listener {
             vx = flight.vx;
             vy = flight.vy;
 
-            // 安全阀：极端用力甩出去时横向速度衰到静止阈值可能要 15 秒以上（dsh-pet 同参数
-            // 也是这个表现）。12 秒后把横向速度清掉，让它自然掉到地面收工，别一直弹。
-            if (System.currentTimeMillis() - flightStartAt > 6000L && Math.abs(vx) > 1f) {
-                vx = 0f;
-                flight.vx = 0f;
-            }
+            // 空气阻力：横向速度平滑衰减，落地后再叠地面摩擦。
+            // 之前 6 秒直接 vx=0，会在屏幕中间硬停，看起来像撞墙。
+            vx *= Math.max(0f, 1f - 0.8f * dt);
 
             applyPos();
             if (st.landed && pet != null) pet.squashLanding(st.impact);
